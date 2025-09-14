@@ -7,13 +7,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: "hsl(220 81% 50%)",
-        accent: "hsl(140 60% 45%)",
-        bg: "hsl(220 20% 98%)",
-        surface: "hsl(220 20% 92%)",
-        border: "hsl(220 20% 85%)",
-        'text-primary': "hsl(220 15% 15%)",
-        'text-secondary': "hsl(220 15% 40%)",
+        'bg': 'hsl(220 20% 98%)',
+        'accent': 'hsl(140 60% 45%)',
+        'border': 'hsl(220 20% 85%)',
+        'primary': 'hsl(220 81% 50%)',
+        'surface': 'hsl(220 20% 92%)',
+        'text-primary': 'hsl(220 15% 15%)',
+        'text-secondary': 'hsl(220 15% 40%)',
       },
       borderRadius: {
         'sm': '6px',
@@ -32,8 +32,9 @@ export default {
         'modal': '0 12px 40px hsla(0, 0%, 0%, 0.16)',
       },
       animation: {
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-      }
+        'pulse-slow': 'pulse 2s infinite',
+        'bounce-slow': 'bounce 1s infinite',
+      },
     },
   },
   plugins: [],

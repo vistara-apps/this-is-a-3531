@@ -1,116 +1,216 @@
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { Shield, User, GraduationCap } from 'lucide-react'
+import { Shield, Eye, EyeOff } from 'lucide-react'
+import Button from '../components/ui/Button'
+import Input from '../components/ui/Input'
+import Card from '../components/ui/Card'
 
 const LoginPage = () => {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [role, setRole] = useState('educator')
-  const [loading, setLoading] = useState(false)
-  const { login } = useAuth()
   const navigate = useNavigate()
+  const { login, register } = useAuth()
+  const [isSignUp, setIsSignUp] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+    name: '',
+    role: 'educator'
+  })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
-    
+    setError('')
+
     try {
-      await login(email, password, role)
-      navigate('/dashboard')
-    } catch (error) {
-      console.error('Login failed:', error)
+      let result
+      if (isSignUp) {
+        result = await register(formData)
+      } else {
+        result = await login(formData.email, formData.password)
+      }
+
+      if (result.success) {
+        navigate('/app/dashboard')
+      } else {
+        setError(result.error || 'Authentication failed')
+      }
+    } catch (err) {
+      setError(err.message || 'An error occurred')
     } finally {
       setLoading(false)
     }
   }
 
+  const handleChange = (e) => {
+    setFormData(prev => ({
+      ...prev,
+      [e.target.name]: e.target.value
+    }))
+  }
+
+  // Demo credentials helper
+  const fillDemoCredentials = (role) => {
+    const demoCredentials = {
+      educator: { email: 'educator@proctorsuite.com', password: 'demo123' },
+      student: { email: 'student@proctorsuite.com', password: 'demo123' },
+      admin: { email: 'admin@proctorsuite.com', password: 'demo123' }
+    }
+    
+    setFormData(prev => ({
+      ...prev,
+      ...demoCredentials[role]
+    }))
+  }
+
   return (
-    <div className="max-w-md mx-auto">
-      <div className="card">
-        <div className="text-center mb-8">
-          <Shield className="h-12 w-12 text-primary mx-auto mb-4" />
-          <h1 className="text-3xl font-semibold text-text-primary mb-2">Welcome to ProctorSuite</h1>
-          <p className="text-text-secondary">Sign in to your account</p>
+    <div className="min-h-screen bg-bg flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8">
+        {/* Header */}
+        <div className="text-center">
+          <div className="flex items-center justify-center space-x-2 mb-4">
+            <Shield className="h-12 w-12 text-primary" />
+            <span className="text-3xl font-bold text-text-primary">ProctorSuite</span>
+          </div>
+          <h2 className="text-2xl font-bold text-text-primary">
+            {isSignUp ? 'Create your account' : 'Sign in to your account'}
+          </h2>
+          <p className="mt-2 text-sm text-text-secondary">
+            {isSignUp 
+              ? 'Join thousands of educators securing their online exams'
+              : 'Welcome back! Please sign in to continue.'
+            }
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Role Selection */}
-          <div>
-            <label className="block text-sm font-medium text-text-primary mb-3">
-              I am a:
-            </label>
-            <div className="grid grid-cols-2 gap-4">
+        <Card className="p-8">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {error && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                <p className="text-sm text-red-600">{error}</p>
+              </div>
+            )}
+
+            {isSignUp && (
+              <>
+                <Input
+                  label="Full Name"
+                  name="name"
+                  type="text"
+                  value={formData.name}
+                  onChange={handleChange}
+                  required
+                  placeholder="Enter your full name"
+                />
+
+                <div>
+                  <label className="block text-sm font-medium text-text-primary mb-2">
+                    Role
+                  </label>
+                  <select
+                    name="role"
+                    value={formData.role}
+                    onChange={handleChange}
+                    className="select"
+                    required
+                  >
+                    <option value="educator">Educator</option>
+                    <option value="student">Student</option>
+                    <option value="admin">Administrator</option>
+                  </select>
+                </div>
+              </>
+            )}
+
+            <Input
+              label="Email address"
+              name="email"
+              type="email"
+              value={formData.email}
+              onChange={handleChange}
+              required
+              placeholder="Enter your email"
+            />
+
+            <div className="relative">
+              <Input
+                label="Password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                value={formData.password}
+                onChange={handleChange}
+                required
+                placeholder="Enter your password"
+              />
               <button
                 type="button"
-                onClick={() => setRole('educator')}
-                className={`p-4 rounded-lg border-2 transition-all ${
-                  role === 'educator'
-                    ? 'border-primary bg-blue-50 text-primary'
-                    : 'border-border hover:border-primary hover:bg-surface'
-                }`}
+                className="absolute right-3 top-9 text-text-secondary hover:text-text-primary"
+                onClick={() => setShowPassword(!showPassword)}
               >
-                <GraduationCap className="h-6 w-6 mx-auto mb-2" />
-                <div className="text-sm font-medium">Educator</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRole('student')}
-                className={`p-4 rounded-lg border-2 transition-all ${
-                  role === 'student'
-                    ? 'border-primary bg-blue-50 text-primary'
-                    : 'border-border hover:border-primary hover:bg-surface'
-                }`}
-              >
-                <User className="h-6 w-6 mx-auto mb-2" />
-                <div className="text-sm font-medium">Student</div>
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
             </div>
+
+            <Button
+              type="submit"
+              className="w-full"
+              loading={loading}
+            >
+              {isSignUp ? 'Create Account' : 'Sign In'}
+            </Button>
+          </form>
+
+          {/* Demo Credentials */}
+          {!isSignUp && (
+            <div className="mt-6 pt-6 border-t border-border">
+              <p className="text-sm text-text-secondary mb-3 text-center">
+                Try the demo with these credentials:
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => fillDemoCredentials('educator')}
+                  className="text-xs"
+                >
+                  Educator
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => fillDemoCredentials('student')}
+                  className="text-xs"
+                >
+                  Student
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => fillDemoCredentials('admin')}
+                  className="text-xs"
+                >
+                  Admin
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-6 text-center">
+            <button
+              type="button"
+              onClick={() => setIsSignUp(!isSignUp)}
+              className="text-sm text-primary hover:text-primary/80"
+            >
+              {isSignUp 
+                ? 'Already have an account? Sign in'
+                : "Don't have an account? Sign up"
+              }
+            </button>
           </div>
-
-          <div>
-            <label className="block text-sm font-medium text-text-primary mb-2">
-              Email Address
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="input-field"
-              placeholder="Enter your email"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-text-primary mb-2">
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="input-field"
-              placeholder="Enter your password"
-              required
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full btn-primary disabled:opacity-50"
-          >
-            {loading ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
-
-        <div className="mt-6 text-center text-sm text-text-secondary">
-          <p>Demo credentials:</p>
-          <p>Educator: educator@example.com</p>
-          <p>Student: student@example.com</p>
-          <p>Password: demo123</p>
-        </div>
+        </Card>
       </div>
     </div>
   )

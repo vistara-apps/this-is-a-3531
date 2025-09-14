@@ -2,105 +2,181 @@ import React, { createContext, useContext, useState } from 'react'
 
 const ExamContext = createContext()
 
-export const useExam = () => {
+export const useExams = () => {
   const context = useContext(ExamContext)
   if (!context) {
-    throw new Error('useExam must be used within an ExamProvider')
+    throw new Error('useExams must be used within an ExamProvider')
   }
   return context
 }
 
-export const ExamProvider = ({ children }) => {
-  const [exams, setExams] = useState([
-    {
-      examId: 'exam-1',
-      title: 'Computer Science Midterm',
-      description: 'Midterm examination covering algorithms and data structures',
-      startTime: new Date('2024-01-15T09:00:00'),
-      endTime: new Date('2024-01-15T11:00:00'),
-      duration: 120,
-      proctoringSettings: {
-        tabSwitchDetection: true,
-        facialRecognition: true,
-        screenRecording: true
+const mockExams = [
+  {
+    examId: '1',
+    title: 'Introduction to Computer Science Midterm',
+    description: 'Covering chapters 1-6 of the textbook',
+    startTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    endTime: new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString(),
+    duration: 90,
+    proctoringSettings: {
+      webcamRequired: true,
+      screenRecording: true,
+      tabSwitchDetection: true,
+      lockdownBrowser: true
+    },
+    passingScore: 70,
+    organizationId: 'org-1',
+    questions: [
+      {
+        questionId: '1',
+        text: 'What is the time complexity of binary search?',
+        type: 'MCQ',
+        options: ['O(n)', 'O(log n)', 'O(n log n)', 'O(1)'],
+        correctAnswer: 1,
+        points: 10
       },
-      passingScore: 70,
-      questions: [
-        {
-          questionId: 'q1',
-          text: 'What is the time complexity of binary search?',
-          type: 'MCQ',
-          options: ['O(n)', 'O(log n)', 'O(n log n)', 'O(1)'],
-          correctAnswer: 'O(log n)',
-          points: 10
-        },
-        {
-          questionId: 'q2',
-          text: 'Binary search requires the array to be sorted.',
-          type: 'TRUE_FALSE',
-          correctAnswer: 'true',
-          points: 5
-        }
-      ]
-    }
-  ])
+      {
+        questionId: '2',
+        text: 'Explain the concept of object-oriented programming.',
+        type: 'ESSAY',
+        points: 20
+      }
+    ],
+    status: 'published'
+  }
+]
 
-  const [submissions, setSubmissions] = useState([])
-  const [proctoringIncidents, setProctoringIncidents] = useState([])
+const mockSubmissions = [
+  {
+    submissionId: '1',
+    examId: '1',
+    studentId: '2',
+    startTime: new Date().toISOString(),
+    endTime: null,
+    score: null,
+    proctoringIncidents: []
+  }
+]
+
+export const ExamProvider = ({ children }) => {
+  const [exams, setExams] = useState(mockExams)
+  const [submissions, setSubmissions] = useState(mockSubmissions)
+  const [currentExam, setCurrentExam] = useState(null)
 
   const createExam = (examData) => {
     const newExam = {
+      examId: Date.now().toString(),
       ...examData,
-      examId: Math.random().toString(36),
-      questions: examData.questions || []
+      questions: [],
+      status: 'draft'
     }
     setExams(prev => [...prev, newExam])
     return newExam
   }
 
-  const submitExam = (examId, answers, studentId) => {
-    const exam = exams.find(e => e.examId === examId)
+  const updateExam = (examId, updates) => {
+    setExams(prev => prev.map(exam => 
+      exam.examId === examId ? { ...exam, ...updates } : exam
+    ))
+  }
+
+  const deleteExam = (examId) => {
+    setExams(prev => prev.filter(exam => exam.examId !== examId))
+  }
+
+  const getExamById = (examId) => {
+    return exams.find(exam => exam.examId === examId)
+  }
+
+  const addQuestion = (examId, question) => {
+    const newQuestion = {
+      questionId: Date.now().toString(),
+      ...question
+    }
+    
+    setExams(prev => prev.map(exam => {
+      if (exam.examId === examId) {
+        return {
+          ...exam,
+          questions: [...exam.questions, newQuestion]
+        }
+      }
+      return exam
+    }))
+    
+    return newQuestion
+  }
+
+  const updateQuestion = (examId, questionId, updates) => {
+    setExams(prev => prev.map(exam => {
+      if (exam.examId === examId) {
+        return {
+          ...exam,
+          questions: exam.questions.map(q => 
+            q.questionId === questionId ? { ...q, ...updates } : q
+          )
+        }
+      }
+      return exam
+    }))
+  }
+
+  const deleteQuestion = (examId, questionId) => {
+    setExams(prev => prev.map(exam => {
+      if (exam.examId === examId) {
+        return {
+          ...exam,
+          questions: exam.questions.filter(q => q.questionId !== questionId)
+        }
+      }
+      return exam
+    }))
+  }
+
+  const submitExam = (examId, answers) => {
+    const exam = getExamById(examId)
     if (!exam) return null
 
     let score = 0
+    const totalPoints = exam.questions.reduce((sum, q) => sum + q.points, 0)
+
     exam.questions.forEach(question => {
       const answer = answers[question.questionId]
-      if (answer === question.correctAnswer) {
-        score += question.points
+      if (question.type === 'MCQ' || question.type === 'TRUE_FALSE') {
+        if (answer === question.correctAnswer) {
+          score += question.points
+        }
       }
     })
 
     const submission = {
-      submissionId: Math.random().toString(36),
+      submissionId: Date.now().toString(),
       examId,
-      studentId,
-      startTime: new Date(Date.now() - exam.duration * 60000),
-      endTime: new Date(),
-      score,
-      answers
+      studentId: '2', // Mock student ID
+      startTime: new Date().toISOString(),
+      endTime: new Date().toISOString(),
+      score: Math.round((score / totalPoints) * 100),
+      answers,
+      proctoringIncidents: []
     }
 
     setSubmissions(prev => [...prev, submission])
     return submission
   }
 
-  const addProctoringIncident = (submissionId, incident) => {
-    const newIncident = {
-      incidentId: Math.random().toString(36),
-      submissionId,
-      timestamp: new Date(),
-      ...incident
-    }
-    setProctoringIncidents(prev => [...prev, newIncident])
-  }
-
   const value = {
     exams,
     submissions,
-    proctoringIncidents,
+    currentExam,
+    setCurrentExam,
     createExam,
-    submitExam,
-    addProctoringIncident
+    updateExam,
+    deleteExam,
+    getExamById,
+    addQuestion,
+    updateQuestion,
+    deleteQuestion,
+    submitExam
   }
 
   return (

@@ -10,42 +10,85 @@ export const useAuth = () => {
   return context
 }
 
+const mockUsers = [
+  {
+    userId: '1',
+    email: 'educator@proctorsuite.com',
+    role: 'educator',
+    name: 'Dr. Sarah Johnson',
+    organizationId: 'org-1'
+  },
+  {
+    userId: '2',
+    email: 'student@proctorsuite.com',
+    role: 'student',
+    name: 'Alex Thompson',
+    organizationId: 'org-1'
+  },
+  {
+    userId: '3',
+    email: 'admin@proctorsuite.com',
+    role: 'admin',
+    name: 'Admin User',
+    organizationId: 'org-1'
+  }
+]
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Simulate checking for existing session
-    const savedUser = localStorage.getItem('proctorSuiteUser')
-    if (savedUser) {
-      setUser(JSON.parse(savedUser))
+    // Check for stored auth
+    const storedUser = localStorage.getItem('proctorsuite_user')
+    if (storedUser) {
+      setUser(JSON.parse(storedUser))
     }
     setLoading(false)
   }, [])
 
-  const login = async (email, password, role = 'educator') => {
-    // Simulate login
-    const userData = {
-      userId: Math.random().toString(36),
-      email,
-      role,
-      organizationId: 'org-1'
+  const login = async (email, password) => {
+    try {
+      // Mock authentication
+      const foundUser = mockUsers.find(u => u.email === email)
+      if (foundUser) {
+        setUser(foundUser)
+        localStorage.setItem('proctorsuite_user', JSON.stringify(foundUser))
+        return { success: true }
+      } else {
+        return { success: false, error: 'Invalid credentials' }
+      }
+    } catch (error) {
+      return { success: false, error: error.message }
     }
-    
-    setUser(userData)
-    localStorage.setItem('proctorSuiteUser', JSON.stringify(userData))
-    return userData
   }
 
   const logout = () => {
     setUser(null)
-    localStorage.removeItem('proctorSuiteUser')
+    localStorage.removeItem('proctorsuite_user')
+  }
+
+  const register = async (userData) => {
+    try {
+      // Mock registration
+      const newUser = {
+        userId: Date.now().toString(),
+        ...userData,
+        organizationId: 'org-1'
+      }
+      setUser(newUser)
+      localStorage.setItem('proctorsuite_user', JSON.stringify(newUser))
+      return { success: true }
+    } catch (error) {
+      return { success: false, error: error.message }
+    }
   }
 
   const value = {
     user,
     login,
     logout,
+    register,
     loading
   }
 

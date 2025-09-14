@@ -3,35 +3,57 @@
 @tailwind utilities;
 
 @layer base {
-  * {
-    border-color: hsl(220 20% 85%);
+  :root {
+    --bg: hsl(220 20% 98%);
+    --accent: hsl(140 60% 45%);
+    --border: hsl(220 20% 85%);
+    --primary: hsl(220 81% 50%);
+    --surface: hsl(220 20% 92%);
+    --text-primary: hsl(220 15% 15%);
+    --text-secondary: hsl(220 15% 40%);
   }
-  
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
   body {
-    font-family: system-ui, -apple-system, sans-serif;
-    background-color: hsl(220 20% 98%);
-    color: hsl(220 15% 15%);
+    background-color: hsl(var(--bg));
+    color: hsl(var(--text-primary));
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply bg-primary text-white px-6 py-3 rounded-md font-medium hover:opacity-90 transition-opacity;
+    @apply bg-primary hover:bg-primary/90 text-white font-medium px-6 py-3 rounded-lg transition-colors duration-200;
   }
   
   .btn-secondary {
-    @apply bg-surface text-text-primary px-6 py-3 rounded-md font-medium hover:bg-opacity-90 transition-all;
+    @apply bg-surface hover:bg-surface/80 text-text-primary font-medium px-6 py-3 rounded-lg transition-colors duration-200;
   }
   
   .btn-outline {
-    @apply border border-border bg-transparent text-text-primary px-6 py-3 rounded-md font-medium hover:bg-surface transition-all;
+    @apply border border-border hover:bg-surface text-text-primary font-medium px-6 py-3 rounded-lg transition-colors duration-200;
+  }
+  
+  .btn-ghost {
+    @apply hover:bg-surface/50 text-text-primary font-medium px-6 py-3 rounded-lg transition-colors duration-200;
   }
   
   .card {
-    @apply bg-white rounded-lg p-6 shadow-card;
+    @apply bg-white border border-border rounded-lg shadow-card;
   }
   
-  .input-field {
-    @apply w-full px-4 py-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+  .card-elevated {
+    @apply bg-white border border-border rounded-lg shadow-modal;
+  }
+  
+  .input {
+    @apply w-full px-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors;
+  }
+  
+  .select {
+    @apply w-full px-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white;
   }
 }
